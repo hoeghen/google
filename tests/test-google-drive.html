@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Drive Explorer | Premium UI</title>
+    <!-- Premium Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap"
+        rel="stylesheet">
+    <!-- Dependencies for OCR and PDF processing -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #020617;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #8b5cf6;
+        }
+
+        body {
+            margin: 0;
+            padding: 2rem;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+            color: #f8fafc;
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            max-width: 800px;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a855f7, #ec4899);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.02em;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.25rem;
+            font-weight: 300;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .config-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 24px;
+            height: fit-content;
+        }
+
+        .config-card h3 {
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            outline: none;
+            box-sizing: border-box;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        .apply-btn {
+            width: 100%;
+            padding: 0.75rem;
+            border-radius: 12px;
+            border: none;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .apply-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .auth-status {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: rgba(239, 44, 44, 0.1);
+            color: #ef4444;
+        }
+
+        .status-badge.identified {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3b82f6;
+        }
+
+        .status-badge.connected {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        #log-area {
+            margin-top: 2rem;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 16px;
+            padding: 1.25rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #10b981;
+            height: 150px;
+            overflow-y: auto;
+            border: 1px solid rgba(16, 185, 129, 0.1);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .placeholder-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 2px dashed rgba(255, 255, 255, 0.05);
+            border-radius: 24px;
+            color: #475569;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <h1>Drive Explorer</h1>
+        <p>A premium duo of web components for Google Authentication and Drive Folder selection.</p>
+    </div>
+
+    <div class="main-layout">
+        <!-- Sidebar / Config -->
+        <div class="sidebar">
+            <div class="config-card">
+                <h3>Configuration</h3>
+                <div class="form-group">
+                    <label>Google Client ID</label>
+                    <input type="text" id="clientIdInput"
+                        value="88161306906-drtbhgegsrpepo697iq4mkbktd8cde3r.apps.googleusercontent.com">
+                </div>
+                <button id="applyBtn" class="apply-btn">Initialize Auth</button>
+
+                <div class="auth-status">
+                    <div id="statusBadge" class="status-badge">
+                        <div class="status-dot"></div>
+                        <span id="statusText">Disconnected</span>
+                    </div>
+                </div>
+
+                <!-- Google Auth Component -->
+                <div style="margin-top: 2rem;">
+                    <google-auth id="authComp"
+                        client-id="88161306906-drtbhgegsrpepo697iq4mkbktd8cde3r.apps.googleusercontent.com"
+                        scopes="openid profile email https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/generative-language.retriever">
+                    </google-auth>
+                </div>
+            </div>
+
+            <div id="log-area">
+                > System ready...
+            </div>
+        </div>
+
+        <!-- Main Content / Folder Selector -->
+        <div class="content">
+            <div id="placeholder" class="placeholder-card">
+                <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" viewBox="0 0 24 24"
+                    style="margin-bottom: 1.5rem; opacity: 0.2;">
+                    <path
+                        d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-2 10H6v-2h12v2zm0-4H6V10h12v2z" />
+                </svg>
+                <h3>Waiting for Authentication</h3>
+                <p>Login with Google to browse your Drive folders</p>
+            </div>
+
+            <google-folder-selector id="folderSelector" class="hidden">
+            </google-folder-selector>
+
+            <div id="jsonContainer" class="hidden" style="margin-top: 2rem;">
+                <div class="config-card" style="max-height: 500px; display: flex; flex-direction: column;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h3 style="margin: 0;">Recursive JSON Output</h3>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button id="processReceiptsBtn" class="apply-btn"
+                                style="margin: 0; padding: 4px 12px; font-size: 0.75rem;">Process Receipts
+                                (OCR)</button>
+                            <span id="fileCount" class="status-badge"
+                                style="background: rgba(52, 211, 153, 0.1); color: #10b981; border: 1px solid rgba(52, 211, 153, 0.2);">0
+                                Files</span>
+                        </div>
+                    </div>
+                    <pre id="jsonOutput"
+                        style="flex: 1; overflow: auto; background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 12px; font-family: 'Fira Code', monospace; font-size: 0.8rem; color: #94a3b8; border: 1px solid rgba(255,255,255,0.05);"></pre>
+                </div>
+            </div>
+
+            <div id="receiptContainer" class="hidden" style="margin-top: 2rem;">
+                <div class="config-card">
+                    <h3>Extracted Receipt Data</h3>
+                    <div id="receiptStatus" style="font-size: 0.8rem; color: #3b82f6; margin-bottom: 1rem;">Ready for
+                        processing...</div>
+                    <pre id="receiptOutput"
+                        style="background: rgba(0,0,0,0.5); padding: 1rem; border-radius: 12px; font-family: 'Fira Code', monospace; font-size: 0.8rem; color: #10b981; border: 1px solid #10b98144;"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Instructions -->
+    <div style="margin-top: 4rem; max-width: 800px; color: #64748b; font-size: 0.9rem; line-height: 1.6;">
+        <h4 style="color: #94a3b8; margin-bottom: 0.5rem;">Quick Setup Guide:</h4>
+        1. Create an OAuth 2.0 Client ID in your <a href="https://console.cloud.google.com/" target="_blank"
+            style="color: #3b82f6;">Google Cloud Console</a>.<br>
+        2. Set Authorized JavaScript origins to <code>http://localhost:5000</code>.<br>
+        3. Add the scope <code>https://www.googleapis.com/auth/drive.metadata.readonly</code> to your OAuth consent
+        screen.<br>
+        4. Copy the Client ID, paste it above, and click 'Initialize Auth'.
+    </div>
+
+    <!-- Load Components -->
+    <script src="../components/google-auth-component.js"></script>
+    <script src="../components/google-folder-selector.js"></script>
+    <script src="../services/google-drive-service.js"></script>
+    <script src="../services/receipt-processor-service.js"></script>
+    <script src="../services/gemini-service.js"></script>
+
+    <script>
+        const authComp = document.getElementById('authComp');
+        const folderSelector = document.getElementById('folderSelector');
+        const jsonContainer = document.getElementById('jsonContainer');
+        const jsonOutput = document.getElementById('jsonOutput');
+        const fileCountDisplay = document.getElementById('fileCount');
+        const processReceiptsBtn = document.getElementById('processReceiptsBtn');
+        const receiptContainer = document.getElementById('receiptContainer');
+        const receiptOutput = document.getElementById('receiptOutput');
+        const receiptStatus = document.getElementById('receiptStatus');
+        const placeholder = document.getElementById('placeholder');
+        const clientIdInput = document.getElementById('clientIdInput');
+        const applyBtn = document.getElementById('applyBtn');
+        const logArea = document.getElementById('log-area');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+
+        function log(msg, color = '#10b981') {
+            const time = new Date().toLocaleTimeString();
+            logArea.innerHTML += `<div style="color: ${color}"><span style="color: #64748b">[${time}]</span> ${msg}</div>`;
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        // Handle URL parameters for easier testing if provided
+        const urlParams = new URLSearchParams(window.location.search);
+        const savedId = urlParams.get('client_id');
+        if (savedId) {
+            clientIdInput.value = savedId;
+            authComp.setAttribute('client-id', savedId);
+        }
+
+        // Initialize automatically on load
+        const initFromInput = () => {
+            const id = clientIdInput.value.trim();
+            if (id) {
+                authComp.setAttribute('client-id', id);
+                log(`Auto-initialized with Client ID!`, '#10b981');
+                applyBtn.textContent = 'Auth Initialized ✓';
+                applyBtn.disabled = true;
+                applyBtn.style.opacity = '0.5';
+            }
+        };
+
+        if (clientIdInput.value) initFromInput();
+
+        applyBtn.addEventListener('click', initFromInput);
+
+        // Listen for identity success
+        authComp.addEventListener('login-success', (e) => {
+            log(`Identity confirmed: ${e.detail.user.name}`, '#3b82f6');
+            statusBadge.className = 'status-badge identified';
+            statusText.textContent = 'Authenticating API...';
+
+            placeholder.querySelector('h3').textContent = 'Connecting to Drive...';
+            placeholder.querySelector('p').textContent = 'Check for the Google permissions popup to browse your files.';
+        });
+
+        // Listen for token success from auth component
+        authComp.addEventListener('token-success', (e) => {
+            const token = e.detail.accessToken;
+            log(`Access Token acquired!`, '#10b981');
+
+            // Show folder selector
+            folderSelector.setAttribute('access-token', token);
+            folderSelector.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+
+            // Update status
+            statusBadge.className = 'status-badge connected';
+            statusText.textContent = 'API Connected';
+        });
+
+        // Listen for folder selection
+        folderSelector.addEventListener('folder-selected', (e) => {
+            log(`Folder Clicked: ${e.detail.name} (${e.detail.id})`, '#fbbf24');
+        });
+
+        let currentFiles = [];
+
+        // Listen for folder confirmation
+        folderSelector.addEventListener('folder-confirmed', async (e) => {
+            log(`DEEP SCAN STARTED: ${e.detail.name}`, '#10b981');
+
+            const token = folderSelector.getAttribute('access-token');
+            const driveService = new GoogleDriveService(token);
+
+            jsonContainer.classList.remove('hidden');
+            receiptContainer.classList.add('hidden'); // Reset OCR view
+            jsonOutput.textContent = '// Scanning folders and retrieving files...';
+            fileCountDisplay.textContent = 'Scanning...';
+
+            try {
+                currentFiles = await driveService.getRecursiveFiles(e.detail.id, (count) => {
+                    fileCountDisplay.textContent = `${count} Files Found`;
+                });
+
+                log(`Scan Complete! Found ${currentFiles.length} files.`, '#a855f7');
+                jsonOutput.textContent = JSON.stringify(currentFiles, null, 2);
+                fileCountDisplay.textContent = `${currentFiles.length} Files`;
+            } catch (err) {
+                log(`Scan Failed: ${err.message}`, '#ef4444');
+                jsonOutput.textContent = `Error: ${err.message}`;
+            }
+        });
+
+        // OCR Processing Logic
+        processReceiptsBtn.addEventListener('click', async () => {
+            if (currentFiles.length === 0) return;
+
+            const token = folderSelector.getAttribute('access-token');
+            const receiptService = new ReceiptProcessorService(token);
+            const geminiService = new GeminiService('studio-2168237764-7774c', token);
+
+            receiptContainer.classList.remove('hidden');
+            receiptOutput.textContent = 'Initializing OCR engine...';
+            processReceiptsBtn.disabled = true;
+            processReceiptsBtn.style.opacity = '0.5';
+
+            const results = [];
+            for (let i = 0; i < currentFiles.length; i++) {
+                const file = currentFiles[i];
+                receiptStatus.textContent = `Processing (${i + 1}/${currentFiles.length}): ${file.name}`;
+
+                // Only process images and PDFs
+                if (file.mimeType.includes('image') || file.mimeType.includes('pdf')) {
+                    // 1. Run OCR to get text
+                    const ocrResult = await receiptService.processFile(file.id, file.mimeType);
+
+                    try {
+                        // 2. Use Gemini to parse the text smartly
+                        receiptStatus.textContent = `🧠 Gemini Parsing (${i + 1}/${currentFiles.length}): ${file.name}`;
+                        const geminiParsed = await geminiService.parseReceipt(ocrResult.rawText);
+
+                        results.push({
+                            fileName: file.name,
+                            parsedBy: 'Gemini ✨',
+                            ...geminiParsed,
+                            ocrText: ocrResult.rawText.substring(0, 100) + '...' // For debugging
+                        });
+                        log(`Gemini parsed ${file.name} successfully!`, '#a855f7');
+                    } catch (geminiError) {
+                        log(`Gemini skipped for ${file.name}: ${geminiError.message}`, '#f43f5e');
+                        results.push({
+                            fileName: file.name,
+                            parsedBy: 'Regex Fallback 🛠️',
+                            ...ocrResult
+                        });
+                    }
+                } else {
+                    results.push({ fileName: file.name, status: 'Skipped - Not an image or PDF' });
+                }
+
+                // Live update the results
+                receiptOutput.textContent = JSON.stringify(results, null, 2);
+            }
+
+            receiptStatus.textContent = `✅ Processing Complete! ${results.length} files processed.`;
+            processReceiptsBtn.disabled = false;
+            processReceiptsBtn.style.opacity = '1';
+            log('OCR Processing Complete!', '#10b981');
+        });
+
+        // Handle logout
+        authComp.addEventListener('logout-success', () => {
+            log('User signed out.', '#ef4444');
+
+            // Hide selectors
+            folderSelector.classList.add('hidden');
+            folderSelector.setAttribute('access-token', '');
+            jsonContainer.classList.add('hidden');
+            jsonOutput.textContent = '';
+
+            placeholder.classList.remove('hidden');
+            placeholder.querySelector('h3').textContent = 'Waiting for Authentication';
+            placeholder.querySelector('p').textContent = 'Login with Google to browse your Drive folders';
+
+            // Update status
+            statusBadge.className = 'status-badge';
+            statusText.textContent = 'Disconnected';
+        });
+
+        log('System initialized and ready for setup.');
+    </script>
+</body>
+
+</html>

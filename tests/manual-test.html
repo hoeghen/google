@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Drive vs Gemini - Manual Test</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Fira+Code:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            /* Define tokens for the Web Components to adopt */
+            --wc-font-family: 'Outfit', sans-serif;
+            --wc-primary-color: #3b82f6;
+            --wc-primary-gradient: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            --wc-radius-lg: 24px;
+            --wc-radius-md: 12px;
+        }
+
+        body {
+            background: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 2rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .test-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        #log-area {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 1.5rem;
+            height: 400px;
+            overflow-y: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .log-entry {
+            margin-bottom: 0.5rem;
+            border-left: 2px solid #3b82f6;
+            padding-left: 0.8rem;
+        }
+
+        .log-success {
+            border-color: #10b981;
+            color: #10b981;
+        }
+
+        .log-error {
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .log-ai {
+            border-color: #a855f7;
+            color: #c084fc;
+            font-weight: 600;
+        }
+
+        .card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 1.5rem;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #folderSelector {
+            height: 500px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        h1,
+        h2,
+        h3 {
+            color: white;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Custom scrollbar for log */
+        #log-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #log-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #log-area::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <header style="max-width: 1400px; margin: 0 auto 2rem auto; text-align: center;">
+        <h1>Google Cloud Explorer + Gemini AI</h1>
+        <p style="color: #94a3b8;">Manual Test Page for OAuth, Storage, and OCR</p>
+    </header>
+
+    <main class="test-grid">
+        <aside class="sidebar">
+            <!-- 1. Authentication Component -->
+            <section>
+                <google-auth id="authComp"
+                    client-id="88161306906-drtbhgegsrpepo697iq4mkbktd8cde3r.apps.googleusercontent.com"
+                    scopes="openid profile email https://www.googleapis.com/auth/drive.metadata.readonly https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/generative-language.retriever">
+                </google-auth>
+            </section>
+
+            <!-- 2. AI Test Quick-Trigger -->
+            <section id="ai-test-panel" class="card hidden">
+                <h3>Gemini Quick Test</h3>
+                <p style="font-size: 0.8rem;">Trigger Gemini without scanning files.</p>
+                <button id="run-ai-test" class="outline contrast small">Say Hello to AI</button>
+            </section>
+        </aside>
+
+        <div class="main-content">
+            <!-- 3. Folder Selector -->
+            <section id="explorer-panel" class="card hidden">
+                <google-folder-selector id="folderSelector" class="hidden"></google-folder-selector>
+
+                <div id="placeholder" class="card"
+                    style="border: 2px dashed rgba(255,255,255,0.1); text-align: center; padding: 4rem;">
+                    <p style="color: #475569;">Please log in in the sidebar to start browsing files</p>
+                </div>
+            </section>
+
+            <!-- 4. Processing Tools -->
+            <section id="tools-panel" class="card hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h2>Active Folder: <span id="current-folder-name" style="color: #3b82f6;">None</span></h2>
+                    <button id="processReceiptsBtn" class="primary">Scan for Receipts ✨</button>
+                </div>
+                <div id="log-area" style="margin-top: 1.5rem;">
+                    <div class="log-entry">Waiting for input...</div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Components -->
+    <script src="../components/google-auth-component.js"></script>
+    <script src="../components/google-folder-selector.js"></script>
+
+    <!-- Services -->
+    <script src="../services/google-drive-service.js"></script>
+    <script src="../services/receipt-processor-service.js"></script>
+    <script src="../services/gemini-service.js"></script>
+
+    <script>
+        const auth = document.getElementById('authComp');
+        const selector = document.getElementById('folderSelector');
+        const placeholder = document.getElementById('placeholder');
+        const explorerPanel = document.getElementById('explorer-panel');
+        const aiPanel = document.getElementById('ai-test-panel');
+        const toolsPanel = document.getElementById('tools-panel');
+        const logArea = document.getElementById('log-area');
+        const processBtn = document.getElementById('processReceiptsBtn');
+        const aiTestBtn = document.getElementById('run-ai-test');
+
+        let currentAccessToken = null;
+        let selectedFolderId = null;
+
+        function log(msg, type = '') {
+            const time = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.className = `log-entry ${type ? 'log-' + type : ''}`;
+            div.innerHTML = `[${time}] ${msg}`;
+            logArea.prepend(div);
+        }
+
+        // 1. Handle Auth Success
+        auth.addEventListener('token-success', (e) => {
+            currentAccessToken = e.detail.accessToken;
+            log('OAuth Token Acquired', 'success');
+
+            // Show panels
+            explorerPanel.classList.remove('hidden');
+            aiPanel.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            selector.classList.remove('hidden');
+
+            // Sync selector
+            selector.setAttribute('access-token', currentAccessToken);
+        });
+
+        // Handle Logout
+        auth.addEventListener('logout-success', () => {
+            currentAccessToken = null;
+            log('User logged out', '');
+
+            // Hide panels
+            explorerPanel.classList.add('hidden');
+            aiPanel.classList.add('hidden');
+            toolsPanel.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+
+            // Reset selector
+            selector.removeAttribute('access-token');
+        });
+
+        // 2. Handle Folder Selection
+        selector.addEventListener('folder-confirmed', (e) => {
+            selectedFolderId = e.detail.id;
+            document.getElementById('current-folder-name').innerText = e.detail.name;
+            toolsPanel.classList.remove('hidden');
+        });
+
+        // 3. Gemini Hello Test
+        aiTestBtn.addEventListener('click', async () => {
+            log('Starting Gemini connection test...', 'ai');
+            const gemini = new GeminiService('studio-2168237764-7774c', currentAccessToken);
+            try {
+                const res = await gemini.parseReceipt('SAY HELLO WORLD AND TELL ME THE CURRENT DATE.');
+                log(`GEMINI RESPONSE: ${JSON.stringify(res)}`, 'ai');
+            } catch (err) {
+                log(`GEMINI ERROR: ${err.message}`, 'error');
+            }
+        });
+
+        // 4. Full Receipt Pipeline (OCR + Gemini)
+        processBtn.addEventListener('click', async () => {
+            if (!selectedFolderId || !currentAccessToken) return;
+
+            processBtn.disabled = true;
+            log('Starting batch receipt processing...', '');
+
+            const driveService = new GoogleDriveService(currentAccessToken);
+            const geminiService = new GeminiService('studio-2168237764-7774c', currentAccessToken);
+            const receiptService = new ReceiptProcessorService();
+
+            try {
+                log('Fetching files from folder...');
+                const files = await driveService.getRecursiveFiles(selectedFolderId);
+                const imageFiles = files.filter(f => f.mimeType.includes('image/') || f.mimeType.includes('pdf'));
+
+                log(`Found ${imageFiles.length} potential receipts.`);
+
+                for (const file of imageFiles) {
+                    log(`Processing: ${file.name}...`);
+                    try {
+                        const blob = await driveService.downloadFile(file.id);
+                        const rawText = await receiptService.performOCR(blob, file.name);
+
+                        let parsedData;
+                        let parsedBy = 'Gemini ✨';
+
+                        try {
+                            log('Sending text to Gemini for AI parsing...');
+                            parsedData = await geminiService.parseReceipt(rawText);
+                        } catch (aiErr) {
+                            log(`Gemini failed (${aiErr.message}), falling back to Regex...`, 'error');
+                            parsedData = receiptService.parseReceiptText(rawText);
+                            parsedBy = 'Regex Fallback 🛠️';
+                        }
+
+                        log(`SUCCESS (${parsedBy}): ${parsedData.description} - ${parsedData.amount} ${parsedData.currency}`, 'success');
+                        console.log('Final Result:', parsedData);
+                    } catch (fileErr) {
+                        log(`Error processing ${file.name}: ${fileErr.message}`, 'error');
+                    }
+                }
+                log('Batch Processing Complete!', 'success');
+            } catch (err) {
+                log(`PROCESS ERROR: ${err.message}`, 'error');
+            } finally {
+                processBtn.disabled = false;
+            }
+        });
+    </script>
+</body>
+
+</html>

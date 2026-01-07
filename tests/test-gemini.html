@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini API Connectivity Test</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+    <style>
+        body {
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        #log {
+            background: #1a1a1a;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            height: 300px;
+            overflow-y: auto;
+        }
+
+        .success {
+            color: #4caf50;
+        }
+
+        .error {
+            color: #f44336;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <h1>Gemini Connectivity Test</h1>
+        <p>Use this page to verify if your Google Token has the correct scopes for the Gemini API.</p>
+
+        <section id="auth-section">
+            <google-auth id="authTest"
+                client-id="88161306906-drtbhgegsrpepo697iq4mkbktd8cde3r.apps.googleusercontent.com"
+                scopes="openid profile email https://www.googleapis.com/auth/cloud-platform https://www.googleapis.com/auth/generative-language.retriever">
+            </google-auth>
+        </section>
+
+        <section id="test-section" style="display:none; margin-top: 20px;">
+            <button id="run-test" class="contrast">Run Hello World Test</button>
+            <div id="log"></div>
+        </section>
+    </main>
+
+    <script src="../components/google-auth-component.js"></script>
+    <script src="../services/gemini-service.js"></script>
+
+    <script>
+        const authTest = document.getElementById('authTest');
+        const testSection = document.getElementById('test-section');
+        const runBtn = document.getElementById('run-test');
+        const logArea = document.getElementById('log');
+
+        function log(msg, type = '') {
+            const time = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.className = type;
+            div.innerHTML = `[${time}] ${msg}`;
+            logArea.appendChild(div);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        authTest.addEventListener('token-success', (e) => {
+            log('Login successful! Token acquired.', 'success');
+            testSection.style.display = 'block';
+            window.accessToken = e.detail.accessToken;
+        });
+
+        runBtn.addEventListener('click', async () => {
+            log('Starting Gemini API test...');
+            const gemini = new GeminiService('studio-2168237764-7774c', window.accessToken);
+
+            try {
+                // We'll use a very simple request to see if it works
+                log('Calling Gemini with prompt: "Say hello!"');
+                const result = await gemini.parseReceipt('THIS IS A TEST. SAY HELLO.');
+
+                log('API RESPONSE RECEIVED:', 'success');
+                log(JSON.stringify(result, null, 2), 'success');
+            } catch (err) {
+                log('API CALL FAILED:', 'error');
+                log(err.message, 'error');
+                console.error(err);
+
+                if (err.message.includes('insufficient authentication scopes')) {
+                    log('HINT: Your OAuth token is missing a scope. Make sure you refreshed the page and logged in AGAIN after adding the scope in the console.', 'error');
+                }
+                if (err.message.includes('not found')) {
+                    log('HINT: Check if you enabled the "Generative Language API" in your Google Cloud Console.', 'error');
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

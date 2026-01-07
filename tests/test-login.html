@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Login Test | Premium Auth Component</title>
+    <!-- Premium Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Fira+Code&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #020617;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #8b5cf6;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.05) 0%, transparent 40%);
+            color: #f8fafc;
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            max-width: 600px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #a855f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 1.1rem;
+        }
+
+        .instruction-card {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            padding: 1.5rem;
+            border-radius: 16px;
+            margin-top: 3rem;
+            max-width: 500px;
+            font-size: 0.9rem;
+        }
+
+        .instruction-card code {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Fira Code', monospace;
+            color: #3b82f6;
+        }
+
+        .config-panel {
+            margin-bottom: 2rem;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 1rem;
+            border-radius: 12px;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        input {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            outline: none;
+            width: 300px;
+        }
+
+        input:focus {
+            border-color: var(--accent-primary);
+        }
+
+        #log-area {
+            margin-top: 2rem;
+            width: 100%;
+            max-width: 600px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 12px;
+            padding: 1rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            color: #10b981;
+            height: 150px;
+            overflow-y: auto;
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Google Auth Demo</h1>
+        <p>A premium web component for seamless Google Identity integration.</p>
+    </div>
+
+    <!-- Configuration for demo purposes -->
+    <div class="config-panel">
+        <label for="clientIdInput">Client ID:</label>
+        <input type="text" id="clientIdInput" placeholder="Enter your Google Client ID">
+        <button id="updateBtn" style="cursor: pointer; padding: 0.5rem 1rem; border-radius: 8px; border: none; background: #3b82f6; color: white;">Apply</button>
+    </div>
+
+    <!-- The Web Component -->
+    <google-auth id="authComp" client-id="YOUR_CLIENT_ID.apps.googleusercontent.com"></google-auth>
+
+    <div id="log-area">
+        > Component testing logs will appear here...
+    </div>
+
+    <div class="instruction-card">
+        <h3>How to test:</h3>
+        <ol>
+            <li>Go to <a href="https://console.cloud.google.com/" target="_blank" style="color: #60a5fa;">Google Cloud Console</a>.</li>
+            <li>Create a project and set up <strong>OAuth 2.0 Client ID</strong>.</li>
+            <li>Add <code>http://localhost</code> and <code>http://localhost:5173</code> (or your port) to <strong>Authorized JavaScript origins</strong>.</li>
+            <li>Paste the <strong>Client ID</strong> above and Click 'Apply'.</li>
+        </ol>
+    </div>
+
+    <!-- Load the component script -->
+    <script src="google-auth-component.js"></script>
+
+    <script>
+        const authComp = document.getElementById('authComp');
+        const loginInput = document.getElementById('clientIdInput');
+        const updateBtn = document.getElementById('updateBtn');
+        const logArea = document.getElementById('log-area');
+
+        function log(msg) {
+            const time = new Date().toLocaleTimeString();
+            logArea.innerHTML += `<div><span style="color: #64748b">[${time}]</span> ${msg}</div>`;
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+
+        updateBtn.addEventListener('click', () => {
+            const id = loginInput.value.trim();
+            if (id) {
+                authComp.setAttribute('client-id', id);
+                log(`Client ID updated to: ${id}`);
+            }
+        });
+
+        // Listen for the custom event from the web component
+        authComp.addEventListener('login-success', (e) => {
+            log(`Login SUCCESS! User: ${e.detail.user.name}`);
+            console.log('User Details:', e.detail.user);
+        });
+
+        log('Component initialized rendering...');
+    </script>
+</body>
+</html>
